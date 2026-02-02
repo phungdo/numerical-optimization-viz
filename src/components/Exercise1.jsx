@@ -42,6 +42,25 @@ export default function Exercise1() {
         return sum + diff * diff;
     }, 0);
 
+    // Analyze segment status
+    const segmentStatus = actualIlluminations.map((actual, i) => {
+        const desired = desiredIlluminations[i] || 0;
+        const ratio = desired > 0 ? actual / desired : 1;
+        const diff = Math.abs(actual - desired);
+
+        if (ratio >= 0.9 && ratio <= 1.1) {
+            return { status: 'optimal', label: 'Tối ưu', color: '#00d9a5', icon: '✓' };
+        } else if (ratio < 0.9) {
+            return { status: 'under', label: 'Thiếu sáng', color: '#ffc107', icon: '⚠', deficit: (desired - actual).toFixed(2) };
+        } else {
+            return { status: 'over', label: 'Quá sáng', color: '#ff6b6b', icon: '⚡', excess: (actual - desired).toFixed(2) };
+        }
+    });
+
+    const underLitSegments = segmentStatus.filter(s => s.status === 'under').length;
+    const overLitSegments = segmentStatus.filter(s => s.status === 'over').length;
+    const optimalSegments = segmentStatus.filter(s => s.status === 'optimal').length;
+
     // Draw visualization
     useEffect(() => {
         const canvas = canvasRef.current;
@@ -355,6 +374,106 @@ export default function Exercise1() {
                         ))}
                     </div>
 
+                    {/* Segment Status Alerts */}
+                    <div style={{
+                        marginTop: '1rem',
+                        padding: '1rem',
+                        background: 'var(--bg-secondary)',
+                        borderRadius: 'var(--radius-md)',
+                        border: '1px solid var(--border-color)'
+                    }}>
+                        <h4 style={{ marginBottom: '0.75rem', fontSize: '0.95rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                            📊 Trạng thái các đoạn đường
+                        </h4>
+
+                        {/* Summary badges */}
+                        <div style={{ display: 'flex', gap: '1rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
+                            <span style={{
+                                padding: '0.35rem 0.75rem',
+                                borderRadius: '20px',
+                                background: 'rgba(0, 217, 165, 0.2)',
+                                color: '#00d9a5',
+                                fontSize: '0.85rem',
+                                fontWeight: '500'
+                            }}>
+                                ✓ Tối ưu: {optimalSegments}
+                            </span>
+                            <span style={{
+                                padding: '0.35rem 0.75rem',
+                                borderRadius: '20px',
+                                background: 'rgba(255, 193, 7, 0.2)',
+                                color: '#ffc107',
+                                fontSize: '0.85rem',
+                                fontWeight: '500'
+                            }}>
+                                ⚠ Thiếu sáng: {underLitSegments}
+                            </span>
+                            <span style={{
+                                padding: '0.35rem 0.75rem',
+                                borderRadius: '20px',
+                                background: 'rgba(255, 107, 107, 0.2)',
+                                color: '#ff6b6b',
+                                fontSize: '0.85rem',
+                                fontWeight: '500'
+                            }}>
+                                ⚡ Quá sáng: {overLitSegments}
+                            </span>
+                        </div>
+
+                        {/* Detailed segment list */}
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '0.5rem' }}>
+                            {segmentStatus.map((seg, i) => (
+                                <div key={i} style={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '0.5rem',
+                                    padding: '0.5rem 0.75rem',
+                                    background: `${seg.color}15`,
+                                    borderLeft: `3px solid ${seg.color}`,
+                                    borderRadius: '4px',
+                                    fontSize: '0.85rem'
+                                }}>
+                                    <span style={{ color: seg.color, fontWeight: 'bold' }}>{seg.icon}</span>
+                                    <span style={{ color: '#e0e0e0' }}>Đoạn {i + 1}:</span>
+                                    <span style={{ color: seg.color, fontWeight: '500' }}>{seg.label}</span>
+                                    {seg.deficit && <span style={{ color: '#b0b0b0', fontSize: '0.8rem' }}>(−{seg.deficit})</span>}
+                                    {seg.excess && <span style={{ color: '#b0b0b0', fontSize: '0.8rem' }}>(+{seg.excess})</span>}
+                                </div>
+                            ))}
+                        </div>
+
+                        {/* Optimization tip */}
+                        {(underLitSegments > 0 || overLitSegments > 0) && (
+                            <div style={{
+                                marginTop: '1rem',
+                                padding: '0.75rem',
+                                background: 'rgba(102, 126, 234, 0.1)',
+                                borderRadius: '8px',
+                                fontSize: '0.85rem',
+                                color: '#b0b0b0'
+                            }}>
+                                💡 <strong style={{ color: '#667eea' }}>Gợi ý:</strong>{' '}
+                                {underLitSegments > 0 && `Tăng công suất đèn gần các đoạn thiếu sáng. `}
+                                {overLitSegments > 0 && `Giảm công suất đèn gần các đoạn quá sáng.`}
+                            </div>
+                        )}
+
+                        {optimalSegments === numSegments && (
+                            <div style={{
+                                marginTop: '1rem',
+                                padding: '0.75rem',
+                                background: 'rgba(0, 217, 165, 0.15)',
+                                borderRadius: '8px',
+                                fontSize: '0.9rem',
+                                color: '#00d9a5',
+                                textAlign: 'center',
+                                fontWeight: '500'
+                            }}>
+                                🎉 Tất cả đoạn đường đã được chiếu sáng tối ưu!
+                            </div>
+                        )}
+                    </div>
+
                     <div className="results">
                         <div className="result-item">
                             <div className="result-label">Giá trị hàm mục tiêu</div>
@@ -367,6 +486,12 @@ export default function Exercise1() {
                         <div className="result-item">
                             <div className="result-label">Sai số trung bình</div>
                             <div className="result-value">{(Math.sqrt(objectiveValue / numSegments)).toFixed(3)}</div>
+                        </div>
+                        <div className="result-item">
+                            <div className="result-label">Tỷ lệ tối ưu</div>
+                            <div className="result-value" style={{ color: optimalSegments === numSegments ? '#00d9a5' : '#ffc107' }}>
+                                {Math.round(optimalSegments / numSegments * 100)}%
+                            </div>
                         </div>
                     </div>
                 </div>
